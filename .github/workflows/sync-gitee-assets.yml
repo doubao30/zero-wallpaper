@@ -1,5 +1,6 @@
 name: Sync v1.0.0 assets from Gitee
 
+# zeroapp/zero-wallpaper is a public Gitee repository; assets are downloaded from its v1.0.0 Release.
 on:
   workflow_dispatch:
   push:
