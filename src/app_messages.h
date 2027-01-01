@@ -1,0 +1,19 @@
+#pragma once
+
+#include <windows.h>
+
+#define ZW_WM_TRAY (WM_APP + 10)
+#define ZW_WM_SHOW (WM_APP + 11)
+#define ZW_WM_CHANGE_PROGRESS (WM_APP + 20)
+#define ZW_WM_CHANGE_DONE (WM_APP + 21)
+#define ZW_WM_UPDATE_CHECK (WM_APP + 30)
+#define ZW_WM_UPDATE_PROGRESS (WM_APP + 31)
+#define ZW_WM_UPDATE_DOWNLOADED (WM_APP + 32)
+#define ZW_WM_UPDATE_INSTALLING (WM_APP + 33)
+#define ZW_WM_ANIM_TICK (WM_APP + 40)
+
+#define ZW_TRAY_ID 1
+#define ZW_MENU_OPEN 41001
+#define ZW_MENU_CHANGE 41002
+#define ZW_MENU_DAILY 41003
+#define ZW_MENU_EXIT 41004
