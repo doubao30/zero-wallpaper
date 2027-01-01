@@ -58,6 +58,7 @@
 - 接口：`https://gitee.com/api/v5/repos/zeroapp/zero-wallpaper/releases/latest`
 - 启动时后台自动检查；发现新版本后弹窗显示版本号与更新内容
 - 点击“立即更新”后优先从 Gitee Release 下载 `*_Setup.exe`，校验文件大小后调用安装器 `/S /UPDATE=1` 静默覆盖安装并自动重启
+- Gitee 接口被限流时会依次尝试 Gitee `latest.json` 和 GitHub 同名仓库的 `latest.json` 检查版本；下载安装包仍优先走 Gitee，只有 Gitee 下载失败时才回退到 GitHub 同名 Release 的同一安装包
 - 更新安装包保存在系统临时目录，不会改动用户设置和已下载的壁纸原图
 
 ## 从源码构建

@@ -113,6 +113,17 @@ UpdateInfo checkForUpdates() {
         if (parseJson(manifestText, manifest) && parseManifest(manifest, info)) return info;
     }
 
+    // Gitee 偶发限流或网络波动时，用 GitHub 同名仓库的 latest.json 做只读兜底检查；
+    // 两个仓库的 latest.json 内容保持一致，安装包地址仍指向 Gitee Release。
+    std::string ghManifestText;
+    std::wstring ghManifestError;
+    if (httpGetString(L"https://raw.githubusercontent.com/doubao30/zero-wallpaper/main/latest.json",
+                      ghManifestText, ghManifestError,
+                      L"Accept: application/json\r\nUser-Agent: zero-wallpaper/1.0\r\n", 25000)) {
+        Json manifest;
+        if (parseJson(ghManifestText, manifest) && parseManifest(manifest, info)) return info;
+    }
+
     if (apiError == L"HTTP 404") {
         info = UpdateInfo{};
         info.checkOk = true;
@@ -134,8 +145,23 @@ bool downloadUpdate(const UpdateInfo& info,
     }
     std::vector<uint8_t> bytes;
     if (!httpGet(info.assetUrl, bytes, error, L"", progress, 180000, 320u * 1024u * 1024u)) {
-        error = L"下载更新失败：" + error;
-        return false;
+        // 优先从 Gitee 下载；仅当 Gitee 下载失败时，尝试 GitHub 同名仓库、同一 tag 下的同名安装包。
+        bool ok = false;
+        if (info.assetUrl.find(L"gitee.com") != std::wstring::npos && !info.version.empty() && !info.assetName.empty()) {
+            std::wstring fallback = L"https://github.com/doubao30/zero-wallpaper/releases/download/v" +
+                                    info.version + L"/" + info.assetName;
+            std::wstring fbError;
+            bytes.clear();
+            if (httpGet(fallback, bytes, fbError, L"", progress, 180000, 320u * 1024u * 1024u)) {
+                ok = true;
+            } else if (!fbError.empty()) {
+                error += L"；GitHub 备用源：" + fbError;
+            }
+        }
+        if (!ok) {
+            error = L"下载更新失败：" + error;
+            return false;
+        }
     }
     if (bytes.size() < 1024 || bytes[0] != 'M' || bytes[1] != 'Z') {
         error = L"下载到的文件不是有效的安装程序";

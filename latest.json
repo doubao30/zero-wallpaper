@@ -5,7 +5,7 @@
   "notes": "# zero wallpaper v1.0.0\n\n首个公开版本，Windows 10 / 11 64 位安装版。\n\n### 新增功能\n\n- 纯 C++ 编写的原生 Windows 壁纸工具，单 exe 约 1.4 MB，无 Electron / .NET 运行时\n- 支持三种壁纸来源：必应每日壁纸（4K UHD）、Windows 聚焦（读取系统本地 4K 图库）、NASA 每日天文图\n- 每天自动更换壁纸：跨天自动换一张，开机后自动补换当天壁纸\n- 支持开机自启、托盘图标显示开关、托盘菜单和单实例运行\n- 原图不压缩：只保存源站原始图片，不缩放、不转码、不二次压缩；必应与 Windows 聚焦要求 4K，NASA 至少 2560×1440\n- 设置 `JPEGImportQuality=100`，减少 Windows 壁纸缓存对画质的影响\n- 启动时自动检查 Gitee 最新版本；有新版时弹出更新窗口，直接从 Gitee 下载安装包并静默覆盖安装\n- Windows 11 风格界面，自动跟随系统深色 / 浅色主题\n- 安装程序创建桌面与开始菜单快捷方式，支持卸载\n",
   "asset_name": "ZeroWallpaper_v1.0.0_Setup.exe",
   "asset_url": "https://gitee.com/zeroapp/zero-wallpaper/releases/download/v1.0.0/ZeroWallpaper_v1.0.0_Setup.exe",
-  "asset_size": 531030,
-  "asset_sha256": "a9754d4fa52b6ee72739d95c51c298c77e1aa7edddd80fd70266e5826c73c586",
+  "asset_size": 531567,
+  "asset_sha256": "54d445674a85979a4af71455dc2f126afc245e6fdb14b9fa9e8efa28af9c9be0",
   "published_at": "2027-01-01T20:15:00+08:00"
 }
