@@ -1,6 +1,6 @@
 name: Sync v1.0.0 assets from Gitee
 
-# zeroapp/zero-wallpaper is a public Gitee repository; assets are downloaded from its v1.0.0 Release.
+# zeroapp/zero-wallpaper is a public Gitee repository; assets are downloaded from its v1.0.0 Release (final build).
 on:
   workflow_dispatch:
   push:
@@ -18,8 +18,8 @@ jobs:
     env:
       RELEASE_TAG: v1.0.0
       GITEE_BASE: https://gitee.com/zeroapp/zero-wallpaper
-      CDN_SETUP: https://aka.doubaocdn.com/s/yIgDvLouRl
-      CDN_LATEST: https://aka.doubaocdn.com/s/KEV2CoysAt
+      CDN_SETUP: https://aka.doubaocdn.com/s/KoOw91DhOV
+      CDN_LATEST: https://aka.doubaocdn.com/s/q8HdbU6NVj
     steps:
       - uses: actions/checkout@v4
 
@@ -84,7 +84,7 @@ jobs:
             curl -fL --connect-timeout 15 --max-time 120 -A 'Mozilla/5.0' -o release-assets/latest.json "$GITEE_BASE/raw/master/latest.json"
           fi
           ls -lh release-assets
-          echo "a9754d4fa52b6ee72739d95c51c298c77e1aa7edddd80fd70266e5826c73c586  release-assets/ZeroWallpaper_v1.0.0_Setup.exe" | sha256sum -c -
+          echo "54d445674a85979a4af71455dc2f126afc245e6fdb14b9fa9e8efa28af9c9be0  release-assets/ZeroWallpaper_v1.0.0_Setup.exe" | sha256sum -c -
 
       - name: Create or update GitHub Release v1.0.0
         env:
