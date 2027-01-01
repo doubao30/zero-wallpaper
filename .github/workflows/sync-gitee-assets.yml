@@ -1,0 +1,102 @@
+name: Sync v1.0.0 assets from Gitee
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/sync-gitee-assets.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.repository == 'doubao30/zero-wallpaper'
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: v1.0.0
+      GITEE_BASE: https://gitee.com/zeroapp/zero-wallpaper
+      CDN_SETUP: https://aka.doubaocdn.com/s/yIgDvLouRl
+      CDN_LATEST: https://aka.doubaocdn.com/s/KEV2CoysAt
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download complete source snapshot from Gitee Release
+        run: |
+          set -euo pipefail
+          ok=0
+          for attempt in 1 2 3; do
+            if curl -fL --connect-timeout 15 --max-time 240 -A 'Mozilla/5.0' -o /tmp/zw-src.zip \
+              "$GITEE_BASE/releases/download/${RELEASE_TAG}/ZeroWallpaper_v1.0.0_Source.zip"; then
+              ok=1; break
+            fi
+            sleep 6
+          done
+          if [ "$ok" != 1 ]; then
+            echo "Gitee Release Source.zip unavailable from runner"
+            exit 1
+          fi
+          rm -rf /tmp/zw-src && mkdir -p /tmp/zw-src
+          unzip -q /tmp/zw-src.zip -d /tmp/zw-src
+          test -f /tmp/zw-src/README.md
+          test -f /tmp/zw-src/docs/screenshots/main.png
+          test -f /tmp/zw-src/docs/screenshots/update.png
+          test -f /tmp/zw-src/src/app.cpp
+          ls -la /tmp/zw-src | head
+
+      - name: Sync full repository files
+        run: |
+          set -euo pipefail
+          rsync -a --exclude '.github' --exclude '.git' /tmp/zw-src/ ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync complete v1.0.0 source, assets and screenshots from Gitee"
+            git push origin HEAD
+          fi
+
+      - name: Download release assets from Gitee
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          base="$GITEE_BASE/releases/download/${RELEASE_TAG}"
+          fetch_asset() {
+            f="$1"; fallback="$2"
+            ok=0
+            for attempt in 1 2 3; do
+              if curl -fL --connect-timeout 15 --max-time 300 -A 'Mozilla/5.0' -o "release-assets/$f" "$base/$f"; then
+                ok=1; break
+              fi
+              sleep 6
+            done
+            if [ "$ok" != 1 ] && [ -n "$fallback" ]; then
+              echo "Gitee unavailable for $f, using fallback"
+              curl -fL --retry 3 --connect-timeout 20 --max-time 600 -A 'Mozilla/5.0' -o "release-assets/$f" "$fallback"
+            fi
+            test -s "release-assets/$f"
+          }
+          fetch_asset ZeroWallpaper_v1.0.0_Setup.exe "$CDN_SETUP"
+          fetch_asset ZeroWallpaper_v1.0.0_Source.zip ""
+          if ! curl -fL --retry 3 --connect-timeout 20 --max-time 120 -A 'Mozilla/5.0' -o release-assets/latest.json "$CDN_LATEST"; then
+            curl -fL --connect-timeout 15 --max-time 120 -A 'Mozilla/5.0' -o release-assets/latest.json "$GITEE_BASE/raw/master/latest.json"
+          fi
+          ls -lh release-assets
+          echo "a9754d4fa52b6ee72739d95c51c298c77e1aa7edddd80fd70266e5826c73c586  release-assets/ZeroWallpaper_v1.0.0_Setup.exe" | sha256sum -c -
+
+      - name: Create or update GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES="docs/RELEASE_NOTES_v1.0.0.md"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "zero wallpaper v1.0.0" --notes-file "$NOTES"
+          else
+            gh release create "$RELEASE_TAG" --title "zero wallpaper v1.0.0" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
+          fi
+          gh release upload "$RELEASE_TAG" \
+            release-assets/ZeroWallpaper_v1.0.0_Setup.exe \
+            release-assets/ZeroWallpaper_v1.0.0_Source.zip \
+            release-assets/latest.json --clobber
