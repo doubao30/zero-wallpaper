@@ -181,7 +181,7 @@ private:
             drawText(g, L"发现新版本 v" + info_.version, fTitle, Gdiplus::RectF(28, 44, 584, 38), th.text, Gdiplus::StringAlignmentNear);
 
             Gdiplus::Font fSub(L"Microsoft YaHei UI", 12.5f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
-            drawText(g, L"当前版本 v" + std::wstring(ZW_VERSION) + L" · 更新来自 Gitee Release", fSub,
+            drawText(g, L"当前版本 v" + std::wstring(ZW_VERSION) + L" · 更新来自 Gitee / GitHub Release", fSub,
                      Gdiplus::RectF(28, 86, 584, 22), th.subtext, Gdiplus::StringAlignmentNear);
 
             Gdiplus::RectF card(28, 116, 584, 270);
@@ -197,7 +197,7 @@ private:
             std::wstring status;
             Gdiplus::Color statusColor = th.subtext;
             if (state_ == Downloading) {
-                status = hasProgress_ ? format(L"正在从 Gitee 下载安装包… %d%%", progress_) : L"正在从 Gitee 下载安装包…";
+                status = hasProgress_ ? format(L"正在下载安装包（优先 Gitee）… %d%%", progress_) : L"正在下载安装包（优先 Gitee）…";
                 statusColor = th.text;
             } else if (state_ == Launching) {
                 status = L"下载完成，正在启动安装程序…";
@@ -206,7 +206,7 @@ private:
                 status = error_.empty() ? L"更新失败，请稍后重试" : error_;
                 statusColor = th.danger;
             } else {
-                status = L"点击“立即更新”后，将直接从 Gitee 下载并安装新版本，原设置会保留。";
+                status = L"点击“立即更新”后，优先从 Gitee 下载，失败时改用 GitHub，原设置会保留。";
             }
             Gdiplus::Font fStatus(L"Microsoft YaHei UI", 12.0f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
             drawText(g, status, fStatus, Gdiplus::RectF(28, 400, 584, 22), statusColor, Gdiplus::StringAlignmentNear);
@@ -306,11 +306,14 @@ private:
         sei.hwnd = hwnd_;
         sei.lpVerb = L"runas";
         sei.lpFile = path_.c_str();
-        sei.lpParameters = L"/S /UPDATE=1";
+        std::wstring params = L"/S /UPDATE=1 /PID=" + std::to_wstring(GetCurrentProcessId());
+        sei.lpParameters = params.c_str();
         sei.nShow = SW_SHOWNORMAL;
         if (!ShellExecuteExW(&sei)) {
+            DWORD err = GetLastError();
             state_ = Error;
-            error_ = format(L"无法启动安装程序（错误 %lu），请以管理员身份运行", GetLastError());
+            if (err == ERROR_CANCELLED) error_ = L"已取消管理员授权，未开始安装";
+            else error_ = format(L"无法启动安装程序（错误 %lu），请以管理员身份运行", err);
             InvalidateRect(hwnd_, nullptr, FALSE);
             return;
         }

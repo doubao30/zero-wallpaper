@@ -133,6 +133,7 @@ private:
     bool hasUpdate_ = false;
     UpdateInfo updateInfo_;
     std::wstring footerUpdate_;
+    ULONGLONG updateRetryAfter_ = 0;
 
     int hoverSource_ = -1;
     int hoverToggle_ = -1;
@@ -140,13 +141,15 @@ private:
     bool hoverCheck_ = false;
     bool hoverFolder_ = false;
     bool hoverRepo_ = false;
+    bool hoverGitHub_ = false;
     bool hoverExit_ = false;
 
     Gdiplus::RectF headerCheckRect_{892, 26, 116, 34};
     Gdiplus::RectF changeRect_{32, 606, 448, 48};
     Gdiplus::RectF folderRect_{52, 498, 170, 26};
-    Gdiplus::RectF repoRect_{780, 606, 96, 30};
-    Gdiplus::RectF exitRect_{892, 604, 116, 34};
+    Gdiplus::RectF repoRect_{716, 606, 88, 30};
+    Gdiplus::RectF githubRect_{810, 606, 92, 30};
+    Gdiplus::RectF exitRect_{908, 604, 100, 34};
 
     Gdiplus::RectF sourceRowRect(int i) const { return Gdiplus::RectF(516.0f, 150.0f + i * 46.0f, 476.0f, 42.0f); }
     Gdiplus::RectF toggleRect(int i) const { return Gdiplus::RectF(946.0f, 437.0f + i * 56.0f, 42.0f, 24.0f); }
@@ -296,7 +299,7 @@ private:
 
     bool isClickable(float x, float y) const {
         if (hitRect(headerCheckRect_, x, y) || hitRect(changeRect_, x, y) || hitRect(folderRect_, x, y) ||
-            hitRect(repoRect_, x, y) || hitRect(exitRect_, x, y)) return true;
+            hitRect(repoRect_, x, y) || hitRect(githubRect_, x, y) || hitRect(exitRect_, x, y)) return true;
         for (int i = 0; i < 3; ++i) {
             if (hitRect(sourceRowRect(i), x, y) || hitRect(autoRowRect(i), x, y)) return true;
         }
@@ -312,11 +315,12 @@ private:
         bool nk = hitRect(headerCheckRect_, x, y) && !checkingUpdate_;
         bool nf = hitRect(folderRect_, x, y);
         bool nr = hitRect(repoRect_, x, y);
+        bool ng = hitRect(githubRect_, x, y);
         bool ne = hitRect(exitRect_, x, y);
         if (ns != hoverSource_ || nt != hoverToggle_ || nc != hoverChange_ || nk != hoverCheck_ ||
-            nf != hoverFolder_ || nr != hoverRepo_ || ne != hoverExit_) {
+            nf != hoverFolder_ || nr != hoverRepo_ || ng != hoverGitHub_ || ne != hoverExit_) {
             hoverSource_ = ns; hoverToggle_ = nt; hoverChange_ = nc; hoverCheck_ = nk;
-            hoverFolder_ = nf; hoverRepo_ = nr; hoverExit_ = ne;
+            hoverFolder_ = nf; hoverRepo_ = nr; hoverGitHub_ = ng; hoverExit_ = ne;
             InvalidateRect(hwnd_, nullptr, FALSE);
         }
     }
@@ -355,6 +359,10 @@ private:
             ShellExecuteW(hwnd_, L"open", ZW_GITEE_REPO_URL, nullptr, nullptr, SW_SHOWNORMAL);
             return;
         }
+        if (hitRect(githubRect_, x, y)) {
+            ShellExecuteW(hwnd_, L"open", ZW_GITHUB_REPO_URL, nullptr, nullptr, SW_SHOWNORMAL);
+            return;
+        }
         if (hitRect(exitRect_, x, y)) {
             PostQuitMessage(0);
             return;
@@ -388,9 +396,15 @@ private:
     }
 
     void onDailyTimer() {
+        std::wstring today = nowDateKey();
+        // 每天至少检查一次更新（启动时也会立即检查一次）。
+        if (!checkingUpdate_ && settings_.lastUpdateCheckDay != today &&
+            GetTickCount64() >= updateRetryAfter_) {
+            startUpdateCheck(false);
+        }
         if (changing_) return;
         if (!settings_.daily) return;
-        if (settings_.lastChangeDay == nowDateKey()) return;
+        if (settings_.lastChangeDay == today) return;
         if (GetTickCount64() < retryAfter_) return;
         startChange();
     }
@@ -436,11 +450,19 @@ private:
         delete packet;
         checkingUpdate_ = false;
         updateInfo_ = info;
+        bool newDay = settings_.lastUpdateCheckDay != nowDateKey();
+        if (info.checkOk) {
+            settings_.lastUpdateCheckDay = nowDateKey();
+            saveSettings(settings_);
+            updateRetryAfter_ = 0;
+        } else {
+            updateRetryAfter_ = GetTickCount64() + 30ULL * 60ULL * 1000ULL;
+        }
         if (info.checkOk && info.available) {
             hasUpdate_ = true;
             footerUpdate_ = L"发现新版本 v" + info.version;
             setStatus(L"发现新版本 v" + info.version, 0);
-            if (manual || !autoUpdatePrompted_) {
+            if (manual || !autoUpdatePrompted_ || newDay) {
                 autoUpdatePrompted_ = true;
                 if (!IsWindowVisible(hwnd_)) showMainWindow();
                 showUpdateDialog(hwnd_, info);
@@ -705,12 +727,16 @@ private:
         // Footer right
         Gdiplus::Font fFooter(L"Microsoft YaHei UI", 12.0f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
         Gdiplus::Color footerColor = hasUpdate_ ? th.accent : th.subtext;
-        drawText(g, footerUpdate_, fFooter, Gdiplus::RectF(500, 607, 270, 24), footerColor, Gdiplus::StringAlignmentNear);
-        drawText(g, L"启动时自动检查 Gitee 最新版本", fFoot, Gdiplus::RectF(500, 632, 270, 18), th.subtext, Gdiplus::StringAlignmentNear);
+        drawText(g, footerUpdate_, fFooter, Gdiplus::RectF(500, 607, 212, 24), footerColor, Gdiplus::StringAlignmentNear);
+        drawText(g, L"每天自动检查 Gitee / GitHub", fFoot, Gdiplus::RectF(500, 632, 212, 18), th.subtext, Gdiplus::StringAlignmentNear);
 
         fillRoundRect(g, repoRect_, 8.0f, hoverRepo_ ? th.cardHover : th.card);
         strokeRoundRect(g, repoRect_, 8.0f, th.border, 1.0f);
         drawText(g, L"Gitee 仓库", fLink, repoRect_, th.accent, Gdiplus::StringAlignmentCenter);
+
+        fillRoundRect(g, githubRect_, 8.0f, hoverGitHub_ ? th.cardHover : th.card);
+        strokeRoundRect(g, githubRect_, 8.0f, th.border, 1.0f);
+        drawText(g, L"GitHub 仓库", fLink, githubRect_, th.accent, Gdiplus::StringAlignmentCenter);
 
         fillRoundRect(g, exitRect_, 9.0f, hoverExit_ ? th.cardHover : th.card);
         strokeRoundRect(g, exitRect_, 9.0f, th.border, 1.0f);

@@ -5,7 +5,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-version = sys.argv[1] if len(sys.argv) > 1 else "1.0.0"
+version = sys.argv[1] if len(sys.argv) > 1 else "1.1.0"
 out = ROOT / "dist" / f"ZeroWallpaper_v{version}_Source.zip"
 out.parent.mkdir(exist_ok=True)
 skip_dirs = {".git", ".build", "build", "dist", "__pycache__", ".pytest_cache"}

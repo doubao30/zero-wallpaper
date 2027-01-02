@@ -46,6 +46,7 @@ void loadSettings(Settings& s) {
     std::string text;
     if (!readFileUtf8(settingsPath(), text)) return;
     std::wstring content = utf8ToWide(text);
+    int loadedVersion = 0;
     size_t pos = 0;
     while (pos < content.size()) {
         size_t end = content.find(L'\n', pos);
@@ -61,7 +62,11 @@ void loadSettings(Settings& s) {
             } else if (key == L"daily") s.daily = val == L"1" || val == L"true";
             else if (key == L"autostart") s.autostart = val == L"1" || val == L"true";
             else if (key == L"show_tray") s.showTray = val == L"1" || val == L"true";
+            else if (key == L"settings_version") {
+                try { s.settingsVersion = std::stoi(val); loadedVersion = s.settingsVersion; } catch (...) {}
+            }
             else if (key == L"last_change_day") s.lastChangeDay = val;
+            else if (key == L"last_update_check_day") s.lastUpdateCheckDay = val;
             else if (key == L"current_image") s.currentImage = val;
             else if (key == L"current_title") s.currentTitle = val;
             else if (key == L"current_source") s.currentSource = val;
@@ -72,6 +77,15 @@ void loadSettings(Settings& s) {
         pos = end + 1;
     }
     if (s.source < 0 || s.source > 2) s.source = 0;
+    if (loadedVersion < 110) {
+        // v1.1.0 首次启动：按新的默认设置打开“自动化”三项；之后用户关闭仍会被记住。
+        s.daily = true;
+        s.autostart = true;
+        s.showTray = true;
+        s.settingsVersion = 110;
+        saveSettings(s);
+        syncAutostart(s);
+    }
 }
 
 void saveSettings(const Settings& s) {
@@ -86,7 +100,9 @@ void saveSettings(const Settings& s) {
     add(L"daily", s.daily ? L"1" : L"0");
     add(L"autostart", s.autostart ? L"1" : L"0");
     add(L"show_tray", s.showTray ? L"1" : L"0");
+    add(L"settings_version", std::to_wstring(s.settingsVersion));
     add(L"last_change_day", s.lastChangeDay);
+    add(L"last_update_check_day", s.lastUpdateCheckDay);
     add(L"current_image", s.currentImage);
     add(L"current_title", s.currentTitle);
     add(L"current_source", s.currentSource);

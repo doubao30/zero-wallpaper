@@ -7,4 +7,4 @@ mkdir -p "$PROJ/dist/app"
 cp "$PROJ/dist/zero wallpaper.exe" "$PROJ/dist/app/zero wallpaper.exe"
 cd "$PROJ/packaging"
 "$NSIS_ROOT/usr/bin/makensis" -V2 installer.nsi
-ls -lh "$PROJ/dist/ZeroWallpaper_v1.0.0_Setup.exe"
+ls -lh "$PROJ/dist/ZeroWallpaper_v1.1.0_Setup.exe"

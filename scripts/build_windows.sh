@@ -41,7 +41,7 @@ echo "[link] zero wallpaper.exe"
 "$WINE_BIN" "$GXX" -std=c++17 -O1 -municode -mwindows -static -static-libgcc -static-libstdc++ \
   "${OBJS[@]}" "$WIN_PROJ\\build\\app.res" \
   -o "$WIN_PROJ\\dist\\zero wallpaper.exe" \
-  -lwinhttp -lshlwapi -lgdiplus -lole32 -loleaut32 -luuid -lshell32 -luser32 -lgdi32 -ladvapi32 -lcomctl32 -ldwmapi -lwinpthread \
+  -lwinhttp -lshlwapi -lgdiplus -lole32 -loleaut32 -luuid -lshell32 -luser32 -lgdi32 -ladvapi32 -lcomctl32 -ldwmapi -lbcrypt -lversion -lwinpthread \
   2>&1 | grep -v 'winemenubuilder.exe' || true
 
 ls -lh "$PROJ/dist/zero wallpaper.exe"
